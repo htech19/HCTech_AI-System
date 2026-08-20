@@ -25,6 +25,11 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 ANTHROPIC_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-3-haiku-20240307")
 DEFAULT_PROVIDER = os.getenv("DEFAULT_AI_PROVIDER", "ollama")
+GROQ_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+OPENROUTER_KEY = os.getenv("OPENROUTER_API_KEY", "")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
+FALLBACK_PROVIDERS = [x.strip() for x in os.getenv("AI_FALLBACK_PROVIDERS", "groq,openrouter").split(",") if x.strip()]
 
 
 class AIService:
@@ -77,7 +82,11 @@ class AIService:
         """Status de todos os provedores"""
         ollama_ok = await self.check_ollama()
         models = await self.get_ollama_models() if ollama_ok else []
-        return [
+        providers = [
+            {"provider": "groq", "name": "Groq", "model": GROQ_MODEL, "available": bool(GROQ_KEY), "local": False, "free": False, "models": [], "description": "Inferência rápida e econômica"},
+            {"provider": "openrouter", "name": "OpenRouter", "model": OPENROUTER_MODEL, "available": bool(OPENROUTER_KEY), "local": False, "free": True, "models": [], "description": "Fallback multi-modelo"},
+        ]
+        providers.extend([
             {
                 "provider": "ollama",
                 "name": "Ollama (Local)",
@@ -108,7 +117,8 @@ class AIService:
                 "models": [],
                 "description": "Claude Haiku - Analitico e criativo",
             },
-        ]
+        ])
+        return providers
 
     async def chat(
         self,
@@ -144,12 +154,26 @@ class AIService:
                 return await self._ollama_chat(messages, temperature, max_tokens, model)
         except Exception as e:
             logger.error(f"Erro {provider}: {e}")
-            # Fallback para Ollama
-            if provider != "ollama":
-                ollama_ok = await self.check_ollama()
-                if ollama_ok:
-                    logger.info("Fallback para Ollama...")
-                    return await self._ollama_chat(messages, temperature, max_tokens, model)
+            # Fallback ordenado: providers baratos e, por último, Ollama local.
+            candidates = []
+            if provider != "ollama": candidates.append("ollama")
+            candidates.extend(p for p in FALLBACK_PROVIDERS if p != provider and p not in candidates)
+            for fallback in candidates:
+                try:
+                    if fallback == "ollama" and await self.check_ollama():
+                        return await self._ollama_chat(messages, temperature, max_tokens, model)
+                    if fallback == "groq" and GROQ_KEY:
+                        from openai import AsyncOpenAI
+                        c = AsyncOpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
+                        r = await c.chat.completions.create(model=model or GROQ_MODEL, messages=messages, temperature=temperature, max_tokens=max_tokens)
+                        return r.choices[0].message.content or ""
+                    if fallback == "openrouter" and OPENROUTER_KEY:
+                        from openai import AsyncOpenAI
+                        c = AsyncOpenAI(api_key=OPENROUTER_KEY, base_url="https://openrouter.ai/api/v1")
+                        r = await c.chat.completions.create(model=model or OPENROUTER_MODEL, messages=messages, temperature=temperature, max_tokens=max_tokens)
+                        return r.choices[0].message.content or ""
+                except Exception as fe:
+                    logger.warning(f"Fallback {fallback} falhou: {fe}")
             raise
 
     async def _stream(self, messages, provider, temperature, max_tokens, model=None):

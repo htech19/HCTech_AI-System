@@ -290,3 +290,9 @@ async def generate_seo_content(body: dict):
     )
 
     return {"content": content, "keyword": keyword, "type": content_type}
+
+
+@router.get("/providers")
+async def provider_status():
+    from app.services.ai_router import ai_router
+    return ai_router.status()
