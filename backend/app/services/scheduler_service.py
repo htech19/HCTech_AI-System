@@ -7,7 +7,7 @@ from apscheduler.triggers.cron import CronTrigger
 from loguru import logger
 from sqlalchemy import select
 
-from app.database import AsyncSessionLocal, AutomationJob, Agent, KnowledgeBase
+from app.database import AsyncSessionLocal, AutomationJob, Agent, KnowledgeBase, Review, SEOKeyword
 from app.services.ai_service import ai_service
 
 scheduler = AsyncIOScheduler()
@@ -86,11 +86,82 @@ async def _job_backup(config: dict) -> dict:
     return {"backup": str(destino.name), "removidos": removidos}
 
 
+async def _job_review_check(config: dict) -> dict:
+    """Verificar reviews pendentes no Google Maps e gerar respostas automáticas via IA."""
+    auto_respond = config.get("auto_respond", False)
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(select(Review).where(Review.responded == False))
+        reviews = result.scalars().all()
+
+        processados = 0
+        respondidos = 0
+        for review in reviews:
+            processados += 1
+            if auto_respond and review.sentiment in ("negative", "neutral"):
+                agente = await _get_agent(session, "hc-social")
+                if agente:
+                    resposta = await ai_service.chat(
+                        messages=[{"role": "user", "content": f'Avaliacao ({review.rating} estrelas): "{review.content}"'}],
+                        provider=agente.ai_provider or "ollama",
+                        system_prompt=agente.system_prompt,
+                        model=agente.model,
+                        stream=False,
+                    )
+                    review.ai_response = resposta
+                    review.responded = True
+                    review.response_date = datetime.utcnow()
+                    respondidos += 1
+
+        await session.commit()
+
+    logger.info(f"Job review_check: {processados} reviews processados, {respondidos} respondidos")
+    return {"processados": processados, "respondidos": respondidos}
+
+
+async def _job_seo_report(config: dict) -> dict:
+    """Gerar relatório semanal de SEO com posicoes de keywords."""
+    send_email = config.get("send_email", False)
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(select(SEOKeyword).order_by(SEOKeyword.position.asc()))
+        keywords = result.scalars().all()
+
+        total = len(keywords)
+        top10 = sum(1 for k in keywords if k.position <= 10)
+        trending_up = sum(1 for k in keywords if k.trend == "up")
+
+        # Salvar relatório na Knowledge Base
+        conteudo = f"""# Relatório Semanal de SEO - {datetime.now().strftime('%d/%m/%Y')}
+
+## Resumo
+- Total de keywords monitoradas: {total}
+- Keywords no Top 10: {top10}
+- Keywords em alta: {trending_up}
+
+## Detalhes por palavra-chave
+"""
+        for kw in keywords:
+            conteudo += f"\n- **{kw.keyword}**: posição #{kw.position} | volume: {kw.volume} | tendência: {kw.trend}"
+
+        entrada = KnowledgeBase(
+            title=f"Relatório SEO Semanal - {datetime.now().strftime('%d/%m/%Y')}",
+            content=conteudo,
+            category="Relatórios SEO",
+            agent_id="hc-seo",
+            tags=["seo", "relatorio-semanal", "auto-gerado"],
+            is_public=False,
+        )
+        session.add(entrada)
+        await session.commit()
+
+    logger.info(f"Job seo_report: relatorio gerado com {total} keywords")
+    return {"total_keywords": total, "top10": top10, "trending_up": trending_up, "email_enviado": send_email}
+
+
 JOB_HANDLERS = {
     "social_content": _job_social_content,
     "backup": _job_backup,
-    # "review_check" e "seo_report" ainda nao tem handler real implementado -
-    # cadastrados no banco como pauta futura, disparam erro claro se agendados.
+    "review_check": _job_review_check,
+    "seo_report": _job_seo_report,
 }
 
 

@@ -70,6 +70,13 @@ export const getAutomationJobs = () => api.get("/automation/jobs")
 export const toggleJob = (id: number, active: boolean) => api.patch(`/automation/jobs/${id}/toggle`, { active })
 export const runJobNow = (id: number) => api.post(`/automation/jobs/${id}/run`)
 
+// OmniRoute
+export const getOmniRouteRules = () => api.get("/omniroute/rules")
+export const createOmniRouteRule = (data: object) => api.post("/omniroute/rules", data)
+export const updateOmniRouteRule = (id: number, data: object) => api.patch(`/omniroute/rules/${id}`, data)
+export const deleteOmniRouteRule = (id: number) => api.delete(`/omniroute/rules/${id}`)
+export const getOmniRouteChannels = () => api.get("/omniroute/channels")
+
 // Streaming
 export async function* streamChat(
   messages: { role: string; content: string }[],

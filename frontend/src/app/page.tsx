@@ -16,6 +16,7 @@ import ReportsPage from "@/components/pages/ReportsPage"
 import AutomationPage from "@/components/pages/AutomationPage"
 import SettingsPage from "@/components/pages/SettingsPage"
 import IntegrationsPage from "@/components/pages/IntegrationsPage"
+import OmniRoutePage from "@/components/pages/OmniRoutePage"
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30000, retry: 1 } } })
 
@@ -24,7 +25,7 @@ const pages: Record<string, React.ComponentType> = {
   seo: SEOPage, social: SocialPage, maps: MapsPage,
   knowledge: KnowledgePage, reports: ReportsPage,
   automation: AutomationPage, settings: SettingsPage,
-  integrations: IntegrationsPage,
+  integrations: IntegrationsPage, omniroute: OmniRoutePage,
 }
 
 export default function App() {

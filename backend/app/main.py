@@ -27,6 +27,7 @@ from app.api.metrics import router as metrics_router
 from app.api.automation import router as automation_router
 from app.api.auth import router as auth_router
 from app.api.integrations import router as integrations_router
+from app.api.omniroute import router as omniroute_router
 
 
 @asynccontextmanager
@@ -126,6 +127,7 @@ app.include_router(reports_router,    prefix="/api/reports",    tags=["Reports"]
 app.include_router(metrics_router,    prefix="/api/metrics",    tags=["Metrics"])
 app.include_router(automation_router, prefix="/api/automation", tags=["Automation"])
 app.include_router(integrations_router, prefix="/api/integrations", tags=["Integrations"])
+app.include_router(omniroute_router, prefix="/api/omniroute", tags=["OmniRoute"])
 
 
 @app.get("/api/health")

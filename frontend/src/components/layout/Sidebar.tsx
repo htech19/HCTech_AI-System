@@ -13,6 +13,7 @@ const nav = [
   { id: "reports",      label: "Relatorios",          icon: "📈" },
   { id: "automation",   label: "Automacao",           icon: "⚙️" },
   { id: "settings",     label: "Configuracoes",       icon: "🛠️" },
+  { id: "omniroute",    label: "OmniRoute",           icon: "🔀" },
 ]
 
 const providerInfo: Record<string, { label: string; color: string; dot: string }> = {

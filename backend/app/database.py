@@ -156,6 +156,22 @@ class Report(Base):
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+
+class OmniRouteRule(Base):
+    __tablename__ = "omniroute_rules"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(200))
+    channel: Mapped[str] = mapped_column(String(50))  # whatsapp, facebook, instagram, google_maps, email
+    condition_type: Mapped[str] = mapped_column(String(50))  # keyword, sender, time, priority, all
+    condition_value: Mapped[str] = mapped_column(Text, default="")  # valor da condição (keyword, número, etc.)
+    target_agent_id: Mapped[str] = mapped_column(String(50))  # agente de destino
+    priority: Mapped[int] = mapped_column(Integer, default=1)  # prioridade da regra (1=maior)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    auto_reply: Mapped[bool] = mapped_column(Boolean, default=False)
+    auto_reply_template: Mapped[str] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
