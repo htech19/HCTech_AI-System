@@ -77,7 +77,11 @@ export const updateOmniRouteRule = (id: number, data: object) => api.patch(`/omn
 export const deleteOmniRouteRule = (id: number) => api.delete(`/omniroute/rules/${id}`)
 export const getOmniRouteChannels = () => api.get("/omniroute/channels")
 
-// Streaming
+// Providers / Endpoints
+export const getProviderConfig = () => api.get("/providers/config")
+export const saveProviderConfig = (data: object) => api.put("/providers/config", data)
+export const setActiveProvider = (provider: string) => api.put("/providers/active", { provider })
+export const testProviderConnection = (name: string) => api.post(`/providers/test/${name}`)
 export async function* streamChat(
   messages: { role: string; content: string }[],
   options: { provider?: string; agent_id?: string } = {}
