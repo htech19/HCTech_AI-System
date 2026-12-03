@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HC Tech AI System v2.1 - Iniciar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 20px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        h1 {
+            color: white;
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .subtitle {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+        .status {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+        .status-title {
+            color: #4ade80;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-text {
+            color: #d1fae5;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .btn-group {
+            display: grid;
+            gap: 12px;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+        }
+        .btn-secondary {
+            background: rgba(71, 85, 105, 0.3);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+        .btn-secondary:hover {
+            background: rgba(71, 85, 105, 0.4);
+        }
+        .links {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .link-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px;
+            background: rgba(37, 99, 235, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 8px;
+            color: #60a5fa;
+            text-align: center;
+            text-decoration: none;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        .link-btn:hover {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #64748b;
+            font-size: 12px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            color: #4ade80;
+        }
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(74, 222, 128, 0.3);
+            border-radius: 50%;
+            border-top-color: #4ade80;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🤖</div>
+            <h1>HC Tech AI System v2.1</h1>
+            <p class="subtitle">Plataforma de IA para Assistência Técnica</p>
+        </div>
+
+        <div class="status">
+            <div class="status-title">
+                <span>✅</span> Ambiente Pronto
+            </div>
+            <p class="status-text">
+                O sistema está configurado com Python e Node.js. Clique em "Iniciar Sistema" para iniciar o backend e frontend.
+            </p>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="startSystem()">
+                <span class="icon">🚀</span>
+                <span id="btnText">Iniciar Sistema</span>
+                <span class="loading" id="loading"><span class="spinner"></span> Iniciando...</span>
+            </button>
+
+            <button class="btn btn-secondary" onclick="stopSystem()">
+                <span class="icon">🛑</span>
+                <span>Parar Sistema</span>
+            </button>
+        </div>
+
+        <div class="links">
+            <a href="http://localhost:3000" class="link-btn" target="_blank">📋 Dashboard</a>
+            <a href="http://localhost:8000/docs" class="link-btn" target="_blank">📖 API Docs</a>
+            <a href="http://localhost:8000" class="link-btn" target="_blank">⚡ Backend</a>
+        </div>
+
+        <div class="footer">
+            <p>HC Tech AI System v2.1.1 | Ollama + OpenAI + Claude</p>
+        </div>
+    </div>
+
+    <script>
+        let backendProcess = null;
+        let frontendProcess = null;
+
+        async function startSystem() {
+            const btn = document.querySelector('.btn-primary');
+            const btnText = document.getElementById('btnText');
+            const loading = document.getElementById('loading');
+
+            btn.disabled = true;
+            loading.style.display = 'inline-block';
+            btnText.style.display = 'none';
+
+            try {
+                // Iniciar backend
+                backendProcess = new ActiveXObject('WScript.Shell');
+                backendProcess.Run('cmd /c cd /d "' + window.location.pathname.replace('/index.html', '') + 'backend" && python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000', 0);
+
+                setTimeout(async () => {
+                    // Iniciar frontend
+                    frontendProcess = new ActiveXObject('WScript.Shell');
+                    frontendProcess.Run('cmd /c cd /d "' + window.location.pathname.replace('/index.html', '') + 'frontend" && npm run dev', 0);
+
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        loading.style.display = 'none';
+                        btnText.style.display = 'inline';
+                        alert('Sistema iniciado!\n\nBackend: http://localhost:8000\nFrontend: http://localhost:3000');
+                    }, 3000);
+                }, 2000);
+            } catch (e) {
+                // Fallback para .bat file
+                try {
+                    const shell = new ActiveXObject('WScript.Shell');
+                    shell.Run('"start.bat"', 1, false);
+
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        loading.style.display = 'none';
+                        btnText.style.display = 'inline';
+                        alert('Sistema iniciado via start.bat!\n\nBackend: http://localhost:8000\nFrontend: http://localhost:3000');
+                    }, 1000);
+                } catch (error) {
+                    alert('Erro ao iniciar sistema. Verifique se Python e Node.js estão instalados.');
+                    console.error(error);
+                    btn.disabled = false;
+                    loading.style.display = 'none';
+                    btnText.style.display = 'inline';
+                }
+            }
+        }
+
+        function stopSystem() {
+            try {
+                const shell = new ActiveXObject('WScript.Shell');
+                shell.Run('taskkill /F /IM python.exe', 0);
+                shell.Run('taskkill /F /IM node.exe', 0);
+                alert('Sistema parado!');
+            } catch (e) {
+                alert('Não foi possível parar os processos. Tente fechar as janelas manualmente.');
+            }
+        }
+    </script>
+</body>
+</html>

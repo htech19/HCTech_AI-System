@@ -175,7 +175,7 @@ export default function OmniRoutePage() {
       condition_type: formData.condition_type,
       condition_value: formData.condition_value,
       target_agent_id: formData.target_agent_id,
-      priority: parseInt(formData.priority) || 1,
+      priority: (typeof formData.priority === 'number' ? formData.priority : parseInt(formData.priority)) || 1,
       auto_reply: formData.auto_reply,
       auto_reply_template: formData.auto_reply_template || undefined,
     }
@@ -564,7 +564,7 @@ export default function OmniRoutePage() {
                       checked={formData.auto_reply}
                       onChange={(e) => setFormData({ ...formData, auto_reply: e.target.checked })}
                       className="sr-only peer"
-                    >
+                    />
                     <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                   </label>
                 </div>

@@ -180,7 +180,7 @@ export default function AutomationPage() {
                   </button>
                 </div>
               </motion.div>
-            ))}
+            ))
           )}
         </div>
       </div>
