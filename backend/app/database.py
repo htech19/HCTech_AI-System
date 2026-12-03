@@ -255,12 +255,23 @@ async def seed_initial_data(session: AsyncSession):
         session.add(k)
     
     jobs = [
-        AutomationJob(name="Verificar Reviews Diário", description="Checar novas avaliações no Google", job_type="review_check", schedule="0 9 * * *", is_active=True, config={"auto_respond": False}),
+        AutomationJob(name="Verificar Reviews Diário", description="Checar novas avaliações no Google", job_type="review_check", schedule="0 9 * * *", is_active=True, config={"auto_respond": True}),
         AutomationJob(name="Relatório SEO Semanal", description="Gerar relatório de keywords todo domingo", job_type="seo_report", schedule="0 8 * * 0", is_active=True, config={"send_email": False}),
         AutomationJob(name="Backup Banco Diário", description="Backup automático do banco de dados", job_type="backup", schedule="0 2 * * *", is_active=True, config={"keep_days": 7}),
     ]
     for j in jobs:
         session.add(j)
-    
+
+    # Seed OmniRoute default rules
+    default_rules = [
+        OmniRouteRule(name="WhatsApp - Todos", channel="whatsapp", condition_type="all", condition_value="", target_agent_id="hc-social", priority=1, is_active=True, auto_reply=False),
+        OmniRouteRule(name="Facebook - Reparos", channel="facebook", condition_type="keyword", condition_value="reparo,troca,conserto", target_agent_id="hc-social", priority=2, is_active=True, auto_reply=True, auto_reply_template="Olá! Recebemos sua mensagem sobre reparo. Nossa equipe entrará em contato em até 2h úteis. ⏰"),
+        OmniRouteRule(name="Instagram - Orçamento", channel="instagram", condition_type="keyword", condition_value="orcamento,preco,quanto custa", target_agent_id="hc-seo", priority=2, is_active=True, auto_reply=False),
+        OmniRouteRule(name="Google Maps - Resposta", channel="google_maps", condition_type="all", condition_value="", target_agent_id="hc-social", priority=1, is_active=True, auto_reply=True, auto_reply_template="Obrigado pela sua avaliação! Sua opinião é muito importante para nós na HC Tech. 🙏"),
+        OmniRouteRule(name="Email - Suporte Técnico", channel="email", condition_type="keyword", condition_value="suporte,reclamacao,problema", target_agent_id="hc-ceo", priority=1, is_active=True, auto_reply=True, auto_reply_template="Recebemos sua solicitação de suporte. Um técnico entrará em contato em até 24h. Protocolo: #{protocolo}"),
+    ]
+    for r in default_rules:
+        session.add(r)
+
     await session.commit()
     logger.info("✅ Dados iniciais criados com sucesso!")

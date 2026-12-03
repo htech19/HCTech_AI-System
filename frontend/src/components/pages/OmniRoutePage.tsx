@@ -50,25 +50,27 @@ const CONDITION_TYPES = [
   { id: "time", label: "Horário" },
 ]
 
-const agentColors: Record<string, string> = {
-  "hc-ceo": "from-purple-500 to-purple-700",
-  "hc-seo": "from-green-500 to-green-700",
-  "hc-social": "from-pink-500 to-pink-700",
-  "hc-content": "from-orange-500 to-orange-700",
-  "hc-code": "from-blue-500 to-blue-700",
-}
-
 export default function OmniRoutePage() {
   const qc = useQueryClient()
-  const [modal, setModal] = useState<{ type: "create" | "edit"; rule?: OmniRouteRule } | null>(null)
-  const [testModal, setTestModal] = useState(false)
-  const [testResult, setTestResult] = useState<any>(null)
-  const [testInput, setTestInput] = useState<ChannelTest>({
-    channel: "whatsapp",
-    sender: "",
-    content: "",
-  })
   const [activeTab, setActiveTab] = useState<"rules" | "test">("rules")
+
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingRule, setEditingRule] = useState<OmniRouteRule | null>(null)
+  const [formData, setFormData] = useState({
+    name: "",
+    channel: "whatsapp",
+    condition_type: "all",
+    condition_value: "",
+    target_agent_id: "hc-ceo",
+    priority: 1,
+    auto_reply: false,
+    auto_reply_template: "",
+  })
+
+  // Test state
+  const [testInput, setTestInput] = useState<ChannelTest>({ channel: "whatsapp", sender: "", content: "" })
+  const [testResult, setTestResult] = useState<any>(null)
 
   const { data: rules = [], isLoading } = useQuery<OmniRouteRule[]>({
     queryKey: ["omniroute-rules"],
@@ -84,7 +86,8 @@ export default function OmniRoutePage() {
     mutationFn: (data: any) => api.post("/omniroute/rules", data).then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["omniroute-rules"] })
-      setModal(null)
+      setModalOpen(false)
+      resetForm()
       toast.success("Regra criada com sucesso!")
     },
     onError: (e: any) => toast.error(e.response?.data?.detail || "Erro ao criar regra"),
@@ -95,7 +98,8 @@ export default function OmniRoutePage() {
       api.patch(`/omniroute/rules/${id}`, data).then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["omniroute-rules"] })
-      setModal(null)
+      setModalOpen(false)
+      resetForm()
       toast.success("Regra atualizada!")
     },
     onError: (e: any) => toast.error(e.response?.data?.detail || "Erro ao atualizar regra"),
@@ -122,15 +126,69 @@ export default function OmniRoutePage() {
     onError: (e: any) => toast.error(e.response?.data?.detail || "Erro no teste"),
   })
 
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      channel: "whatsapp",
+      condition_type: "all",
+      condition_value: "",
+      target_agent_id: "hc-ceo",
+      priority: 1,
+      auto_reply: false,
+      auto_reply_template: "",
+    })
+    setEditingRule(null)
+  }
+
+  const openCreate = () => {
+    resetForm()
+    setModalOpen(true)
+  }
+
+  const openEdit = (rule: OmniRouteRule) => {
+    setEditingRule(rule)
+    setFormData({
+      name: rule.name,
+      channel: rule.channel,
+      condition_type: rule.condition_type,
+      condition_value: rule.condition_value,
+      target_agent_id: rule.target_agent_id,
+      priority: rule.priority,
+      auto_reply: rule.auto_reply,
+      auto_reply_template: rule.auto_reply_template || "",
+    })
+    setModalOpen(true)
+  }
+
+  const handleSave = () => {
+    if (!formData.name.trim()) {
+      toast.error("Nome da regra é obrigatório")
+      return
+    }
+    if (!formData.target_agent_id) {
+      toast.error("Selecione um agente destino")
+      return
+    }
+    const payload = {
+      name: formData.name,
+      channel: formData.channel,
+      condition_type: formData.condition_type,
+      condition_value: formData.condition_value,
+      target_agent_id: formData.target_agent_id,
+      priority: parseInt(formData.priority) || 1,
+      auto_reply: formData.auto_reply,
+      auto_reply_template: formData.auto_reply_template || undefined,
+    }
+    if (editingRule) {
+      updateMut.mutate({ id: editingRule.id, data: payload })
+    } else {
+      createMut.mutate(payload)
+    }
+  }
+
   const channelCfg = (id: string) => CHANNELS.find((c) => c.id === id) || CHANNELS[0]
   const agentById = (id: string) => (agents as Agent[]).find((a) => a.id === id)
   const condLabel = (id: string) => CONDITION_TYPES.find((c) => c.id === id)?.label || id
-
-  const handleDelete = (id: number, name: string) => {
-    if (window.confirm(`Excluir regra "${name}"?`)) {
-      deleteMut.mutate(id)
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -179,10 +237,8 @@ export default function OmniRoutePage() {
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white">Regras de Roteamento</h3>
               <button
-                onClick={() =>
-                  setModal({ type: "create" })
-                }
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-white hover:bg-slate-700 transition-colors"
+                onClick={openCreate}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border bg-blue-600 border-blue-500 text-white hover:bg-blue-500 transition-colors"
               >
                 + Nova Regra
               </button>
@@ -193,7 +249,7 @@ export default function OmniRoutePage() {
                 <div className="p-10 text-center text-slate-500">
                   <p>Nenhuma regra configurada.</p>
                   <button
-                    onClick={() => setModal({ type: "create" })}
+                    onClick={openCreate}
                     className="mt-4 text-xs text-blue-400 underline"
                   >
                     Criar primeira regra
@@ -231,7 +287,7 @@ export default function OmniRoutePage() {
                           </div>
                           <p className="text-xs text-slate-400 truncate">
                             {condLabel(rule.condition_type)}:
-                            <span className="font-mono text-xs text-slate-300">{rule.condition_value || "—"}</span>
+                            <span className="font-mono text-xs text-slate-300 ml-1">{rule.condition_value || "—"}</span>
                           </p>
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-xs text-slate-500">Prioridade #{rule.priority}</span>
@@ -243,28 +299,35 @@ export default function OmniRoutePage() {
                       </div>
 
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <div className="text-right">
-                          <p className={`text-xs font-medium ${agent?.color.includes("purple") ? "text-purple-400" : agent?.color.includes("green") ? "text-green-400" : agent?.color.includes("pink") ? "text-pink-400" : agent?.color.includes("orange") ? "text-orange-400" : "text-blue-400"}`}>
+                        <div className="text-right mr-2">
+                          <p className={`text-xs font-medium ${
+                            rule.target_agent_id === "hc-ceo" ? "text-purple-400" :
+                            rule.target_agent_id === "hc-seo" ? "text-green-400" :
+                            rule.target_agent_id === "hc-social" ? "text-pink-400" :
+                            rule.target_agent_id === "hc-content" ? "text-orange-400" : "text-blue-400"
+                          }`}>
                             {agent?.avatar} {agent?.name}
                           </p>
                           <p className="text-[10px] text-slate-500">{agent?.role}</p>
                         </div>
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => setModal({ type: "edit", rule })}
-                            className="w-7 h-7 rounded bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs leading-none hover:bg-slate-700"
-                            title="Editar"
-                          >
-                            ✎
-                          </button>
-                          <button
-                            onClick={() => handleDelete(rule.id, rule.name)}
-                            className="w-7 h-7 rounded bg-slate-800 text-red-400 hover:bg-red-500/10 flex items-center justify-center text-xs leading-none hover:text-red-400"
-                            title="Excluir"
-                          >
-                            ✕
-                          </button>
-                        </div>
+                        <button
+                          onClick={() => openEdit(rule)}
+                          className="w-7 h-7 rounded bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs leading-none hover:bg-slate-700 transition-colors"
+                          title="Editar"
+                        >
+                          ✎
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (window.confirm(`Excluir regra "${rule.name}"?`)) {
+                              deleteMut.mutate(rule.id)
+                            }
+                          }}
+                          className="w-7 h-7 rounded bg-slate-800 text-red-400 hover:bg-red-500/10 flex items-center justify-center text-xs leading-none hover:text-red-400 transition-colors"
+                          title="Excluir"
+                        >
+                          ✕
+                        </button>
                       </div>
                     </motion.div>
                   )
@@ -314,15 +377,17 @@ export default function OmniRoutePage() {
                   value={testInput.content}
                   onChange={(e) => setTestInput({ ...testInput, content: e.target.value })}
                   rows={3}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none"
                 />
               </div>
               <div className="pt-2">
                 <button
                   onClick={() => testMut.mutate(testInput)}
-                  disabled={testMut.isPending}
+                  disabled={testMut.isPending || !testInput.content}
                   className={`w-full py-3 rounded-lg text-sm font-medium transition-colors ${
-                    testMut.isPending ? "bg-slate-700 text-slate-400" : "bg-blue-600 text-white hover:bg-blue-500"
+                    testMut.isPending || !testInput.content
+                      ? "bg-slate-700 text-slate-400 cursor-not-allowed"
+                      : "bg-blue-600 text-white hover:bg-blue-500"
                   }`}
                 >
                   {testMut.isPending ? "Testando..." : "🧪 Testar Roteamento"}
@@ -332,7 +397,7 @@ export default function OmniRoutePage() {
 
             <div className="space-y-4">
               {testResult ? (
-                <div className="p-4 rounded-xl border">
+                <div className="p-4 rounded-xl border border-slate-700 bg-slate-800/50">
                   <div className="flex items-center gap-3 mb-3">
                     <span className="text-2xl">{testResult.routed_to === "nenhum" ? "⚠️" : "✅"}</span>
                     <div>
@@ -343,7 +408,7 @@ export default function OmniRoutePage() {
                     </div>
                   </div>
                   {testResult.rule_applied && (
-                    <div className="space-y-2 mb-3">
+                    <div className="space-y-2 mb-3 pb-3 border-b border-slate-700">
                       <p className="text-[10px] uppercase font-semibold text-slate-500 mb-1">Regra aplicada</p>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-slate-400">Nome:</span>
@@ -358,31 +423,31 @@ export default function OmniRoutePage() {
                     </div>
                   )}
                   {testResult.response && (
-                    <div className="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                    <div>
                       <p className="text-[10px] uppercase font-semibold text-slate-500 mb-1">Resposta automática gerada</p>
-                      <p className="text-xs text-slate-300 italic">{testResult.response}</p>
+                      <p className="text-xs text-slate-300 italic whitespace-pre-wrap">{testResult.response}</p>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="p-4 rounded-xl border border-dashed border-slate-700 bg-slate-800/50 text-center">
-                  <p className="text-xs text-slate-500">Resultado do teste aparecerá aqui</p>
+                <div className="p-4 rounded-xl border border-dashed border-slate-700 bg-slate-800/50 text-center min-h-[200px] flex items-center justify-center">
+                  <p className="text-xs text-slate-500">O resultado do teste aparecerá aqui</p>
                 </div>
               )}
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* Modal de criar/editar regra */}
       <AnimatePresence>
-        {modal && (
+        {modalOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setModal(null)}
+            onClick={() => setModalOpen(false)}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -394,9 +459,9 @@ export default function OmniRoutePage() {
               <div className="p-6 border-b border-slate-800">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-base font-semibold text-white">
-                    {modal.type === "create" ? "Nova Regra" : "Editar Regra"}
+                    {editingRule ? "Editar Regra" : "Nova Regra"}
                   </h3>
-                  <button onClick={() => setModal(null)} className="text-slate-400 hover:text-white">✕</button>
+                  <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white text-lg leading-none">✕</button>
                 </div>
                 <p className="text-xs text-slate-400">
                   Defina quem recebe mensagens de cada canal com base em condições.
@@ -404,66 +469,80 @@ export default function OmniRoutePage() {
               </div>
 
               <div className="p-6 space-y-4">
+                <div>
+                  <label className="text-xs font-medium text-slate-300 block mb-1.5">Nome da regra *</label>
+                  <input
+                    type="text"
+                    placeholder="ex: WhatsApp - Reparos de Tela"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 placeholder-slate-500"
+                  />
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-slate-300 block mb-1.5">Nome da regra</label>
-                    <input
-                      type="text"
-                      placeholder="ex: WhatsApp - Reparos de Tela"
-                      defaultValue={modal.rule?.name || ""}
-                      ref={(el) => {
-                        if (el) el.name = "name"
-                      }}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
                   <div>
                     <label className="text-xs font-medium text-slate-300 block mb-1.5">Canal</label>
                     <select
-                      defaultValue={modal.rule?.channel || "whatsapp"}
+                      value={formData.channel}
+                      onChange={(e) => setFormData({ ...formData, channel: e.target.value })}
                       className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
                     >
                       {CHANNELS.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.icon} {c.label}
-                        </option>
+                        <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-slate-300 block mb-1.5">Tipo de condição</label>
+                    <select
+                      value={formData.condition_type}
+                      onChange={(e) => setFormData({ ...formData, condition_type: e.target.value })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                    >
+                      {CONDITION_TYPES.map((c) => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
                       ))}
                     </select>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-slate-300 block mb-1.5">Tipo de condição</label>
-                    <select
-                      defaultValue={modal.rule?.condition_type || "all"}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
-                    >
-                      {CONDITION_TYPES.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                   <div>
                     <label className="text-xs font-medium text-slate-300 block mb-1.5">Valor da condição</label>
                     <input
                       type="text"
-                      placeholder="ex: consertar, tela, iPhone"
-                      defaultValue={modal.rule?.condition_value || ""}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                      placeholder={formData.condition_type === "keyword" ? "ex: consertar, tela, iPhone" :
+                                 formData.condition_type === "sender" ? "ex: numero@email.com" :
+                                 "Deixe vazio para todas"}
+                      value={formData.condition_value}
+                      onChange={(e) => setFormData({ ...formData, condition_value: e.target.value })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 placeholder-slate-500"
                     />
                     <p className="text-[10px] text-slate-500 mt-1">
-                      Deixe vazio para "Todas as mensagens"
+                      {formData.condition_type === "keyword" ? "A mensagem deve conter esta palavra" :
+                       formData.condition_type === "sender" ? "O remetente deve conter este valor" :
+                       formData.condition_type === "all" ? "Aplica-se a todas as mensagens" : "—"}
                     </p>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-slate-300 block mb-1.5">Prioridade (1 = maior)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="99"
+                      value={formData.priority}
+                      onChange={(e) => setFormData({ ...formData, priority: parseInt(e.target.value) || 1 })}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-300 block mb-1.5">Agente de destino</label>
+                  <label className="text-xs font-medium text-slate-300 block mb-1.5">Agente de destino *</label>
                   <select
-                    defaultValue={modal.rule?.target_agent_id || "hc-ceo"}
+                    value={formData.target_agent_id}
+                    onChange={(e) => setFormData({ ...formData, target_agent_id: e.target.value })}
                     className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
                   >
                     {(agents as Agent[]).map((a) => (
@@ -474,60 +553,54 @@ export default function OmniRoutePage() {
                   </select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center justify-between p-3 bg-slate-800 rounded-lg border border-slate-700">
                   <div>
-                    <label className="text-xs font-medium text-slate-300 block mb-1.5">Prioridade (1 = maior)</label>
-                    <input
-                      type="number"
-                      min="1"
-                      defaultValue={modal.rule?.priority || 1}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
-                    />
+                    <p className="text-sm font-medium text-white">🤖 Auto-resposta com IA</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Gerar resposta automática usando o agente destino</p>
                   </div>
-                  <div className="flex items-end">
-                    <label className="text-xs font-medium text-slate-300 mr-2">Auto-resposta?</label>
+                  <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
-                      defaultChecked={modal.rule?.auto_reply || false}
-                      className="rounded bg-slate-800 border-slate-700 text-blue-600 focus:ring-blue-500"
-                    />
-                  </div>
+                      checked={formData.auto_reply}
+                      onChange={(e) => setFormData({ ...formData, auto_reply: e.target.checked })}
+                      className="sr-only peer"
+                    >
+                    <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
                 </div>
 
-                {modal.type === "edit" && modal.rule?.auto_reply && (
+                {formData.auto_reply && (
                   <div>
                     <label className="text-xs font-medium text-slate-300 block mb-1.5">
-                      Template de auto-resposta (opcional)
+                      Template de auto-resposta (opcional -- fallback se IA falhar)
                     </label>
                     <textarea
-                      defaultValue={modal.rule.auto_reply_template || ""}
+                      value={formData.auto_reply_template}
+                      onChange={(e) => setFormData({ ...formData, auto_reply_template: e.target.value })}
                       placeholder="Olá! Recebemos sua mensagem e entraremos em contato em breve..."
                       rows={3}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 placeholder-slate-500 resize-none"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="p-6 border-t border-slate-800 flex gap-2 justify-end">
+              <div className="p-6 border-t border-slate-800 flex gap-3 justify-end">
                 <button
-                  onClick={() => setModal(null)}
-                  className="flex-1 py-2.5 text-sm text-slate-400 border border-slate-700 rounded-lg hover:bg-slate-800 transition-colors"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2.5 text-sm text-slate-400 border border-slate-700 rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
-                  onClick={() => {
-                    const formData = new FormData()
-                    // Coletar valores do formulário - simplificado para demonstração
-                    toast.warning("Use o botão 'Salvar' após preencher os campos")
-                  }}
-                  className="flex-1 py-2.5 text-sm font-medium text-white rounded-lg border bg-blue-600 border-blue-500 hover:bg-blue-500 transition-colors"
+                  onClick={handleSave}
+                  disabled={createMut.isPending || updateMut.isPending}
+                  className="px-6 py-2.5 text-sm font-medium text-white rounded-lg border bg-blue-600 border-blue-500 hover:bg-blue-500 transition-colors disabled:opacity-50"
                 >
-                  Salvar
+                  {createMut.isPending || updateMut.isPending ? "Salvando..." : (editingRule ? "Salvar Alterações" : "Criar Regra")}
                 </button>
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

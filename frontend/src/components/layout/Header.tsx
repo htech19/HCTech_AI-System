@@ -10,6 +10,7 @@ const pageNames: Record<string, string> = {
   seo: "🔍 SEO Manager", social: "📱 Social Hub", maps: "📍 Google Maps",
   knowledge: "📚 Base de Conhecimento", reports: "📈 Relatórios",
   automation: "⚙️ Automação 24/7", settings: "🛠️ Configurações",
+  integrations: "🔗 Integrações", omniroute: "🔀 OmniRoute",
 }
 
 const provConfig = {

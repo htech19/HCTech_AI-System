@@ -1,4 +1,5 @@
 ﻿"use client"
+import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { getAutomationJobs, toggleJob, runJobNow } from "@/lib/api"
 import toast from "react-hot-toast"
@@ -182,6 +183,37 @@ export default function AutomationPage() {
             ))}
           )}
         </div>
+      </div>
+
+      {/* Resumo por Job */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {(jobs as any[]).map((j: any) => (
+          <div key={j.id} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-white">{typeIcons[j.job_type] || "⚙️"} {j.name}</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${j.is_active ? "bg-green-500/20 text-green-400" : "bg-slate-700 text-slate-500"}`}>
+                {j.is_active ? "Ativo" : "Inativo"}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bg-slate-800 rounded-lg p-2">
+                <p className="text-lg font-bold text-blue-400">{j.run_count}</p>
+                <p className="text-[10px] text-slate-500">Execuções</p>
+              </div>
+              <div className="bg-slate-800 rounded-lg p-2">
+                <p className="text-lg font-bold text-green-400">{j.success_count}</p>
+                <p className="text-[10px] text-slate-500">Sucessos</p>
+              </div>
+              <div className="bg-slate-800 rounded-lg p-2">
+                <p className="text-lg font-bold text-red-400">{j.error_count}</p>
+                <p className="text-[10px] text-slate-500">Erros</p>
+              </div>
+            </div>
+            {j.last_error && (
+              <p className="text-[10px] text-red-400 mt-2 truncate" title={j.last_error}>⚠ {j.last_error.slice(0, 60)}...</p>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   )
